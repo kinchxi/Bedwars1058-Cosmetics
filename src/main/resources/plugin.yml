@@ -1,0 +1,19 @@
+main: me.kinchxi.cosmetics.Cosmetics
+name: BedWars1058-Cosmetics
+author: kinchxi
+version: ${version}
+description: BedWars1058 Cosmetics Addon - AstralMC Edition
+
+softdepend:
+  - BedWars1058
+  - Vault
+  - Citizens
+  - PlaceholderAPI
+
+commands:
+  cosmetics:
+    description: Run to open cosmetics menu.
+  gold:
+    description: Set a player's gold.
+    permission: cosmetics.gold
+    usage: /gold <player> <amount>

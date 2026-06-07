@@ -1,0 +1,88 @@
+package me.kinchxi.cosmetics.cosmetics.bedDestroyEffects;
+
+import java.util.Arrays;
+import java.util.List;
+import me.kinchxi.cosmetics.Cosmetics;
+import me.kinchxi.cosmetics.api.cosmetics.CosmeticRarity;
+import me.kinchxi.cosmetics.api.cosmetics.bedDestroys.BedDestroyCosmetic;
+import me.kinchxi.cosmetics.util.InstantFirework;
+import me.kinchxi.cosmetics.util.ItemBuilder;
+import me.kinchxi.cosmetics.util.Misc;
+import me.kinchxi.cosmetics.util.ParticleBuilder;
+import net.minecraft.server.v1_8_R3.EnumParticle;
+import org.bukkit.Color;
+import org.bukkit.FireworkEffect;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Squid;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.Vector;
+
+public class SquidMissileEffect
+extends BedDestroyCosmetic {
+    @Override
+    public String getDisplayName() {
+        return "Squid Missile";
+    }
+
+    @Override
+    public List<String> getDescription() {
+        return Arrays.asList("&7Breaking a bed will spawn a", "&7fellow companion.");
+    }
+
+    @Override
+    public ItemStack getIcon() {
+        return new ItemBuilder(Material.MONSTER_EGG).setData(94).build();
+    }
+
+    @Override
+    public int getPrice() {
+        return 5000;
+    }
+
+    @Override
+    public CosmeticRarity getCosmeticRarity() {
+        return CosmeticRarity.COMMON;
+    }
+
+    @Override
+    public int getId() {
+        return 1;
+    }
+
+    @Override
+    public void runEffect(final Location bedLocation) {
+        bedLocation.add(0.0, 2.0, 0.0);
+        final Squid squid = (Squid)bedLocation.getWorld().spawnEntity(bedLocation, EntityType.SQUID);
+        Misc.noAI((Entity)squid);
+        squid.setVelocity(new Vector(0, 0, 0));
+        squid.setCanPickupItems(false);
+        squid.setCustomNameVisible(false);
+        squid.setRemoveWhenFarAway(true);
+        new BukkitRunnable(){
+            int y = 0;
+            float pitch = 0.5f;
+
+            public void run() {
+                if (this.y == 30) {
+                    this.cancel();
+                    new InstantFirework(FireworkEffect.builder().withColor(Color.BLACK).with(FireworkEffect.Type.BALL_LARGE).build(), squid.getLocation());
+                    squid.remove();
+                    return;
+                }
+                squid.teleport(squid.getLocation().add(0.0, (double)this.y / 10.0, 0.0));
+                if (this.y % 2 == 0) {
+                    new ParticleBuilder(squid.getLocation(), EnumParticle.FLAME).play();
+                    bedLocation.getWorld().playSound(bedLocation, Sound.ITEM_PICKUP, 1.0f, this.pitch);
+                    this.pitch += 0.1f;
+                }
+                ++this.y;
+            }
+        }.runTaskTimer((Plugin)Cosmetics.getInstance(), 0L, 1L);
+    }
+}

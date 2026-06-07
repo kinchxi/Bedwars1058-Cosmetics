@@ -1,0 +1,37 @@
+package me.kinchxi.cosmetics.listeners.cosmetics;
+
+import com.andrei1058.bedwars.api.events.player.PlayerBedBreakEvent;
+import java.util.Collection;
+import java.util.LinkedList;
+import java.util.Random;
+import me.kinchxi.cosmetics.Cosmetics;
+import me.kinchxi.cosmetics.api.cosmetics.CosmeticType;
+import me.kinchxi.cosmetics.api.cosmetics.bedDestroys.BedDestroyCosmetic;
+import me.kinchxi.cosmetics.api.database.PlayerData;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+
+public class BedDestroyListener
+implements Listener {
+    @EventHandler
+    public void onBedBreak(PlayerBedBreakEvent e) {
+        Player player = e.getPlayer();
+        PlayerData pd = Cosmetics.getPlayerData(player);
+        int id = pd.getSelectedCosmetic(CosmeticType.BED_DESTROY);
+        if (id == -1) {
+            return;
+        }
+        if (id == 0) {
+            LinkedList indexes = new LinkedList();
+            pd.getOwnedCosmetics().entrySet().stream().filter(m -> ((Integer)m.getKey()).equals(CosmeticType.BED_DESTROY.getId())).forEach(map -> indexes.addAll((Collection)map.getValue()));
+            if (indexes.isEmpty()) {
+                return;
+            }
+            int randIndex = (Integer)indexes.get(new Random().nextInt(indexes.size()));
+            BedDestroyCosmetic.getById((Integer)indexes.get(randIndex)).runEffect(e.getVictimTeam().getBed());
+            return;
+        }
+        BedDestroyCosmetic.getById(id).runEffect(e.getVictimTeam().getBed());
+    }
+}

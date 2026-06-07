@@ -1,0 +1,167 @@
+package me.kinchxi.cosmetics;
+
+import com.andrei1058.bedwars.api.BedWars;
+import com.andrei1058.bedwars.api.arena.IArena;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.logging.Logger;
+import me.kinchxi.cosmetics.api.database.PlayerData;
+import me.kinchxi.cosmetics.commands.CosmeticsCommand;
+import me.kinchxi.cosmetics.commands.GoldCommand;
+import me.kinchxi.cosmetics.cosmetics.CosmeticsManager;
+import me.kinchxi.cosmetics.cosmetics.projectileTrails.tasks.ProjectileParticleHandler;
+import me.kinchxi.cosmetics.cosmetics.sprays.SprayHologramHandler;
+import me.kinchxi.cosmetics.database.Database;
+import me.kinchxi.cosmetics.listeners.ConnectionsListener;
+import me.kinchxi.cosmetics.listeners.MenuListener;
+import me.kinchxi.cosmetics.listeners.WorldLoadListener;
+import me.kinchxi.cosmetics.listeners.cosmetics.BedDestroyListener;
+import me.kinchxi.cosmetics.listeners.cosmetics.DeathCryListener;
+import me.kinchxi.cosmetics.listeners.cosmetics.FinalKillListener;
+import me.kinchxi.cosmetics.listeners.cosmetics.KillMessagesListener;
+import me.kinchxi.cosmetics.listeners.cosmetics.ProjectileTrailListener;
+import me.kinchxi.cosmetics.listeners.cosmetics.ShopkeeperSkinListener;
+import me.kinchxi.cosmetics.listeners.cosmetics.SprayListener;
+import me.kinchxi.cosmetics.listeners.cosmetics.VictoryDanceListener;
+import me.kinchxi.cosmetics.support.placeholderapi.CosmeticsExpansion;
+import me.kinchxi.cosmetics.support.vault.VaultSupport;
+import net.citizensnpcs.api.CitizensAPI;
+import net.citizensnpcs.api.npc.NPC;
+import net.citizensnpcs.api.npc.NPCRegistry;
+import org.bukkit.Bukkit;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.java.JavaPlugin;
+
+public class Cosmetics
+extends JavaPlugin {
+    private static Cosmetics instance;
+    private static Logger log;
+    private static BedWars bedWars;
+    private static Database db;
+    private static VaultSupport vaultSupport;
+    private static boolean isLobby;
+    private static boolean isPapi;
+    private static NPCRegistry NPCRegistry;
+    private static final HashMap<Player, PlayerData> playerDataMap;
+    private static final HashMap<IArena, List<NPC>> npcMap;
+    private static ProjectileParticleHandler projectileHandler;
+    private static SprayHologramHandler sprayHologramHandler;
+
+    public void onEnable() {
+        instance = this;
+        log = this.getLogger();
+        vaultSupport = new VaultSupport(this);
+        this.getCommand("cosmetics").setExecutor((CommandExecutor)new CosmeticsCommand());
+        this.getCommand("gold").setExecutor((CommandExecutor)new GoldCommand());
+        this.saveDefaultConfig();
+        isLobby = this.getConfig().getBoolean("lobby-server");
+        db = new Database();
+        if (db.connect()) {
+            this.getLogger().info("MySQL database successfully connected!");
+            db.init();
+        } else {
+            this.getLogger().info("Can't connect to MySQL database, this add-on now will disable.");
+            this.setEnabled(false);
+        }
+        Arrays.asList(new ConnectionsListener(), new MenuListener(), new WorldLoadListener()).forEach(l -> Bukkit.getPluginManager().registerEvents(l, (Plugin)this));
+        if (!Cosmetics.isLobby()) {
+            bedWars = (BedWars)Bukkit.getServicesManager().getRegistration(BedWars.class).getProvider();
+            Arrays.asList(new BedDestroyListener(), new FinalKillListener(), new VictoryDanceListener(), new SprayListener(), new DeathCryListener(), new KillMessagesListener(), new ProjectileTrailListener(), new ShopkeeperSkinListener()).forEach(l -> Bukkit.getPluginManager().registerEvents(l, (Plugin)this));
+        }
+        NPCRegistry = CitizensAPI.getNPCRegistry();
+        projectileHandler = new ProjectileParticleHandler();
+        projectileHandler.start((Plugin)this);
+        sprayHologramHandler = new SprayHologramHandler();
+        sprayHologramHandler.start((Plugin)this);
+        CosmeticsManager.loadCosmetics();
+        boolean bl = isPapi = Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null;
+        if (isPapi) {
+            new CosmeticsExpansion().register();
+        }
+    }
+
+    public void onDisable() {
+        Bukkit.getScheduler().cancelTasks((Plugin)this);
+        npcMap.clear();
+        playerDataMap.clear();
+    }
+
+    public static PlayerData getPlayerData(Player player) {
+        return playerDataMap.getOrDefault(player, new PlayerData(player.getUniqueId()));
+    }
+
+    public static void addPlayerData(Player player, PlayerData playerData) {
+        playerDataMap.put(player, playerData);
+    }
+
+    public static void removePlayerData(Player player) {
+        playerDataMap.remove(player);
+    }
+
+    public static List<NPC> getNpcs(IArena a) {
+        return npcMap.getOrDefault(a, Collections.emptyList());
+    }
+
+    public static void addNpc(IArena a, NPC ... npc) {
+        if (!npcMap.containsKey(a)) {
+            npcMap.put(a, new ArrayList());
+        }
+        npcMap.get(a).addAll(Arrays.asList(npc));
+    }
+
+    public static void removeNpcs(IArena a) {
+        npcMap.remove(a);
+    }
+
+    public static Cosmetics getInstance() {
+        return instance;
+    }
+
+    public static Logger getLog() {
+        return log;
+    }
+
+    public static BedWars getBedWars() {
+        return bedWars;
+    }
+
+    public static Database getDb() {
+        return db;
+    }
+
+    public static VaultSupport getVaultSupport() {
+        return vaultSupport;
+    }
+
+    public static boolean isLobby() {
+        return isLobby;
+    }
+
+    public static boolean isPapi() {
+        return isPapi;
+    }
+
+    public static NPCRegistry getNPCRegistry() {
+        return NPCRegistry;
+    }
+
+    public static ProjectileParticleHandler getProjectileHandler() {
+        return projectileHandler;
+    }
+
+    public static SprayHologramHandler getSprayHologramHandler() {
+        return sprayHologramHandler;
+    }
+
+    static {
+        isLobby = false;
+        isPapi = false;
+        playerDataMap = new HashMap();
+        npcMap = new HashMap();
+    }
+}

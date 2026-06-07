@@ -1,0 +1,55 @@
+package me.kinchxi.cosmetics.cosmetics.deathCryEffects;
+
+import java.util.Arrays;
+import java.util.List;
+import me.kinchxi.cosmetics.api.cosmetics.CosmeticRarity;
+import me.kinchxi.cosmetics.api.cosmetics.deathCries.DeathCryEffect;
+import me.kinchxi.cosmetics.util.ItemBuilder;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+public class SadMooSound
+extends DeathCryEffect {
+    @Override
+    public String getDisplayName() {
+        return "Sad Moo";
+    }
+
+    @Override
+    public List<String> getDescription() {
+        return Arrays.asList("&7Plays the Sad Moo Death Cry", "&7when you die.");
+    }
+
+    @Override
+    public ItemStack getIcon() {
+        return new ItemBuilder(Material.COOKED_BEEF).build();
+    }
+
+    @Override
+    public int getPrice() {
+        return 25000;
+    }
+
+    @Override
+    public CosmeticRarity getCosmeticRarity() {
+        return CosmeticRarity.EPIC;
+    }
+
+    @Override
+    public int getId() {
+        return 29;
+    }
+
+    @Override
+    public void runSound(Location location) {
+        location.getWorld().playSound(location, Sound.COW_IDLE, 1.0f, 1.0f);
+    }
+
+    @Override
+    public void runPreview(Player player) {
+        player.playSound(player.getLocation(), Sound.COW_IDLE, 1.0f, 1.0f);
+    }
+}

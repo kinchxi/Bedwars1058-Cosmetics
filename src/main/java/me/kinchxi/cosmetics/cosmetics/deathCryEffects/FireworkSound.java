@@ -1,0 +1,55 @@
+package me.kinchxi.cosmetics.cosmetics.deathCryEffects;
+
+import java.util.Arrays;
+import java.util.List;
+import me.kinchxi.cosmetics.api.cosmetics.CosmeticRarity;
+import me.kinchxi.cosmetics.api.cosmetics.deathCries.DeathCryEffect;
+import me.kinchxi.cosmetics.util.ItemBuilder;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+
+public class FireworkSound
+extends DeathCryEffect {
+    @Override
+    public String getDisplayName() {
+        return "Firework";
+    }
+
+    @Override
+    public List<String> getDescription() {
+        return Arrays.asList("&7Plays the Firework Death", "&7Cry when you die.");
+    }
+
+    @Override
+    public ItemStack getIcon() {
+        return new ItemBuilder(Material.FIREWORK).build();
+    }
+
+    @Override
+    public int getPrice() {
+        return 75000;
+    }
+
+    @Override
+    public CosmeticRarity getCosmeticRarity() {
+        return CosmeticRarity.EPIC;
+    }
+
+    @Override
+    public int getId() {
+        return 27;
+    }
+
+    @Override
+    public void runSound(Location location) {
+        location.getWorld().playSound(location, Sound.FIREWORK_LAUNCH, 1.0f, 1.0f);
+    }
+
+    @Override
+    public void runPreview(Player player) {
+        player.playSound(player.getLocation(), Sound.FIREWORK_LAUNCH, 1.0f, 1.0f);
+    }
+}
